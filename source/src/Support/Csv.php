@@ -11,9 +11,9 @@ class Csv
         return response()->streamDownload(function () use ($headers, $rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // bom so excel reads utf-8 correctly
-            fputcsv($out, array_map([static::class, 'safeCell'], $headers));
+            fputcsv($out, array_map([static::class, 'safeCell'], $headers), ',', '"', '');
             foreach ($rows as $row) {
-                fputcsv($out, array_map([static::class, 'safeCell'], (array) $row));
+                fputcsv($out, array_map([static::class, 'safeCell'], (array) $row), ',', '"', '');
             }
             fclose($out);
         }, $filename, [
@@ -49,7 +49,8 @@ class Csv
         $header = null;
         $rows = [];
 
-        while (($line = fgetcsv($handle)) !== false) {
+        // no escape char: plain rfc 4180, quotes are only doubled
+        while (($line = fgetcsv($handle, null, ',', '"', '')) !== false) {
             // skip blank lines (fgetcsv yields [null])
             if (count(array_filter($line, fn ($v) => $v !== null && $v !== '')) == 0) {
                 continue;

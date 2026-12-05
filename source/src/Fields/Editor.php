@@ -106,7 +106,8 @@ class Editor extends Field
 
     public function fill(Request $request, Model $model): void
     {
-        $model->{$this->column()} = $this->sanitize($request->input($this->name));
+        $value = $request->input($this->name);
+        $model->{$this->column()} = $this->sanitize(is_scalar($value) ? (string) $value : null);
     }
 
     public function component(): string
@@ -126,7 +127,7 @@ class Editor extends Field
             return '';
         }
 
-        // drop these with their contents: strip_tags keeps inner text, so a lone "<script>alert(1)" would survive (iframes are validated below)
+        // dropped with their contents: strip_tags keeps inner text, so a lone "<script>alert(1)" would survive
         $html = preg_replace('#<(script|style|object|embed|noscript|template)\b[^>]*>.*?</\1\s*>#is', '', (string) $html);
 
         $allowed = '<'.implode('><', self::ALLOWED_TAGS).'>';
@@ -264,7 +265,8 @@ class Editor extends Field
 
     private function safeUrl(string $url): bool
     {
-        $url = trim($url);
+        // libxml keeps html5 entities (&colon;) literal, so the browser would decode "javascript&colon;"
+        $url = trim(html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         if ($url == '' || preg_match('#^\s*javascript:#i', $url)) {
             return false;
         }

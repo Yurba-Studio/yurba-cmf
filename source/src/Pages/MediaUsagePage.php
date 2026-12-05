@@ -52,17 +52,21 @@ class MediaUsagePage extends Page
         $action = (string) $request->input('action');
         $id = $request->input('id');
 
-        if ($id) {
-            $ids = [$id];
-        } elseif (in_array($action, ['generate_all', 'delete_thumbs_all'], true)) {
-            $ids = $this->imageIds();
-        } elseif ($action == 'delete_unused') {
+        // first, so an id posted along can't take an image in use past the fresh scan
+        if ($action == 'delete_unused') {
             // only ids the admin reviewed on the "unused" list, and only if a fresh scan still finds them unused
-            $reviewed = array_map('strval', (array) $request->input('ids', []));
+            $reviewed = array_map('strval', array_filter((array) $request->input('ids', []), 'is_scalar'));
+            if ($id && is_scalar($id)) {
+                $reviewed[] = (string) $id;
+            }
             $ids = array_values(array_filter($this->unusedImageIds(), fn ($i) => in_array((string) $i, $reviewed, true)));
             if ($this->scanFailed) {
                 return back()->with('yurba_status', __('Usage scan was incomplete, nothing was deleted.'));
             }
+        } elseif ($id) {
+            $ids = [$id];
+        } elseif (in_array($action, ['generate_all', 'delete_thumbs_all'], true)) {
+            $ids = $this->imageIds();
         } else {
             $ids = array_values(array_filter((array) $request->input('ids', [])));
         }
@@ -258,7 +262,7 @@ class MediaUsagePage extends Page
         };
     }
 
-    // an image counts as used wherever its URL appears: any string column of any resource record, the content store or settings
+    // an image counts as used wherever its URL appears: any string column of any record, content or settings
     protected function usageIndex(): array
     {
         $dir = trim((string) config('yurba.media.dir', 'media'), '/');

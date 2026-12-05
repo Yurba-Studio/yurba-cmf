@@ -23,6 +23,11 @@ abstract class SettingsPage
         return null;
     }
 
+    public function canView($user = null): bool
+    {
+        return true;
+    }
+
     public function validationRules(): array
     {
         $rules = [];

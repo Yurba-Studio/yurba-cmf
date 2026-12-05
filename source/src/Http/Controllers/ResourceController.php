@@ -49,13 +49,15 @@ class ResourceController extends Controller
         abort_unless($res->canCreate(Yurba::user()), 403);
 
         $fields = $this->activeFields($res, $request);
-        $request->validate($this->rulesFor($fields));
-
         $record = $res->newModel();
-        $this->fill($request, $fields, $record);
-        $record->save();
-        $this->afterSave($request, $res, $record);
-        $res->recordRevision($record, Yurba::user());
+        $request->validate($this->rulesFor($fields, $record));
+
+        $record->getConnection()->transaction(function () use ($request, $res, $fields, $record) {
+            $this->fill($request, $fields, $record);
+            $record->save();
+            $this->afterSave($request, $res, $record);
+            $res->recordRevision($record, Yurba::user());
+        });
 
         return redirect()
             ->route('yurba.resource.index', $res->uriKey())
@@ -121,9 +123,11 @@ class ResourceController extends Controller
             ->except([$record->getKeyName(), $record->getCreatedAtColumn(), $record->getUpdatedAtColumn()])
             ->all();
 
-        $this->applyRevisionData($record, $data);
-        $record->save();
-        $res->recordRevision($record, Yurba::user());
+        $record->getConnection()->transaction(function () use ($res, $record, $data) {
+            $this->applyRevisionData($record, $data);
+            $record->save();
+            $res->recordRevision($record, Yurba::user());
+        });
 
         return redirect()
             ->route('yurba.resource.edit', [$res->uriKey(), $record->getKey()])
@@ -139,23 +143,25 @@ class ResourceController extends Controller
         $fields = $this->activeFields($res, $request);
         $locale = $this->activeLocale($res, $request);
 
-        $rules = $this->rulesFor($fields);
+        $rules = $this->rulesFor($fields, $record);
         if ($locale !== null && $locale != Yurba::defaultLocale()) {
             $rules = $this->relaxTranslatable($rules, $fields);
         }
         $request->validate($rules);
 
-        if ($locale === null || $locale == Yurba::defaultLocale()) {
-            $this->fill($request, $fields, $record);
-            $record->save();
-            $this->afterSave($request, $res, $record);
-        } else {
-            $this->fillLocalized($request, $fields, $record, $locale, $res);
-        }
+        $record->getConnection()->transaction(function () use ($request, $res, $fields, $record, $locale) {
+            if ($locale === null || $locale == Yurba::defaultLocale()) {
+                $this->fill($request, $fields, $record);
+                $record->save();
+                $this->afterSave($request, $res, $record);
+            } else {
+                $this->fillLocalized($request, $fields, $record, $locale, $res);
+            }
 
-        if ($record->wasChanged()) {
-            $res->recordRevision($record, Yurba::user());
-        }
+            if ($record->wasChanged()) {
+                $res->recordRevision($record, Yurba::user());
+            }
+        });
 
         if ($request->input('_after') == 'edit') {
             $params = [$res->uriKey(), $record->getKey()];
@@ -193,7 +199,7 @@ class ResourceController extends Controller
         abort_unless($res->usesSoftDeletes(), 404);
 
         $record = $res->query()->withTrashed()->findOrFail($id);
-        abort_unless($res->canDelete(Yurba::user(), $record), 403);
+        abort_unless($res->canRestore(Yurba::user(), $record), 403);
 
         $record->restore();
 
@@ -206,7 +212,7 @@ class ResourceController extends Controller
         abort_unless($res->usesSoftDeletes(), 404);
 
         $record = $res->query()->withTrashed()->findOrFail($id);
-        abort_unless($res->canDelete(Yurba::user(), $record), 403);
+        abort_unless($res->canForceDelete(Yurba::user(), $record), 403);
 
         $record->forceDelete();
         $this->purgeSideRows($record);
@@ -229,7 +235,7 @@ class ResourceController extends Controller
             return back()->with('yurba_status', __('No rows were selected.'));
         }
 
-        $records = $res->query()->whereKey($ids)->get();
+        $records = $res->query()->whereKey(array_values(array_filter($ids, 'is_scalar')))->get();
 
         if ($action == 'delete') {
             $records = $records->filter(fn ($record) => $res->canDelete($user, $record))->values();
@@ -249,13 +255,13 @@ class ResourceController extends Controller
         return back()->with('yurba_status', __(':count :items - :action.', ['count' => $records->count(), 'items' => $res->pluralLabel(), 'action' => $actions[$action]]));
     }
 
-    // the posted ids are only the visible rows: they swap among the slots they held, other rows keep theirs, then all are renumbered 1..N
+    // posted ids are the visible rows only: they swap among their own slots, then all rows are renumbered 1..N
     public function reorder(Request $request, string $resource)
     {
         $res = $this->resolve($resource);
         $column = $res->reorderable();
         abort_unless($column, 404);
-        abort_unless($res->canUpdate(Yurba::user(), $res->newModel()), 403);
+        abort_unless($res->canReorder(Yurba::user()), 403);
 
         $key = $res->newModel()->getKeyName();
         $base = fn () => $res->usesSoftDeletes() ? $res->query()->withTrashed() : $res->query();
@@ -334,12 +340,13 @@ class ResourceController extends Controller
         $record->setRawAttributes(array_merge($current, array_intersect_key($data, $current)));
     }
 
-    protected function rulesFor(array $fields): array
+    protected function rulesFor(array $fields, ?Model $record = null): array
     {
         $rules = [];
         foreach ($fields as $field) {
-            if (! empty($field->rules)) {
-                $rules[$field->name] = $field->rules;
+            // a read-only field isn't filled and a disabled select doesn't post, so "required" would block every save
+            if (! $field->readonly && ! empty($field->rules)) {
+                $rules[$field->name] = $field->rulesFor($record);
             }
         }
 

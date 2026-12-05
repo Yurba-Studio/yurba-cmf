@@ -105,6 +105,14 @@ return [
         'log_keep' => env('YURBA_MEDIA_LOG_KEEP', 1000),
     ],
 
+    // Settings -> Updates: checks Packagist, queues an update that the scheduler (cron) applies
+    'updates' => [
+        'enabled' => env('YURBA_UPDATES', true),
+        // used when the project has no composer.phar
+        'composer' => env('YURBA_COMPOSER', 'composer'),
+        'check_hours' => 12,
+    ],
+
     'redirects' => [
         'enabled' => env('YURBA_REDIRECTS', true),
         'log_hits' => true,

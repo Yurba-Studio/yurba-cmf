@@ -40,7 +40,7 @@ class Media extends Model
         return static::thumb($this->url, config('yurba.media.thumb_default', 'small'));
     }
 
-    // generated lazily; returns the original when no thumb can be derived, and '' for an empty value (a cleared optional image)
+    // generated lazily; the original when no thumb can be derived, '' for an empty value
     public static function thumb(?string $url, int|string $size = 'small'): string
     {
         $url = (string) $url;
@@ -148,7 +148,7 @@ class Media extends Model
         return static::thumb($url, config('yurba.media.thumb_default', 'small'));
     }
 
-    // site-root-relative so stored values survive a domain change; external CDN/S3 disks opt out via yurba.media.relative_urls
+    // site-root-relative so stored values survive a domain change; CDN/S3 disks opt out via relative_urls
     protected function relativize(string $url): string
     {
         return static::relativizeUrl($url);

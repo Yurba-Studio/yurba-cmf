@@ -11,9 +11,11 @@ use Yurba\Cmf\Settings\Store;
 
 class Panel
 {
-    public const VERSION = '1.0.10';
+    public const VERSION = '1.1.0';
 
     protected ?Closure $gate = null;
+
+    protected ?Closure $updatesGate = null;
 
     public function brand(): string
     {
@@ -47,9 +49,8 @@ class Panel
         return (bool) Store::get('panel_action_icons', config('yurba.action_icons', false));
     }
 
-    // A built-in icon: the site's own HTML from ui.icon_html by the Material Symbols name, else the symbol.
-    // A value that is already markup (a row action's own icon) comes back as it is. $class goes on the
-    // symbol, or on a span around the site's HTML.
+    // The site's HTML from ui.icon_html by the symbol's name, else the symbol; markup comes back as is.
+    // $class goes on the symbol, or on a span around the site's HTML
     public function icon(string $name, string $class = ''): string
     {
         if (str_contains($name, '<')) {
@@ -211,6 +212,15 @@ class Panel
 
     public function settingsPages(): Collection
     {
+        $user = $this->user();
+
+        return $this->allSettingsPages()
+            ->filter(fn (Settings\SettingsPage $p) => $p->canView($user))
+            ->values();
+    }
+
+    public function allSettingsPages(): Collection
+    {
         $pages = collect(config('yurba.settings', []))
             ->filter(fn ($class) => class_exists($class))
             ->map(fn ($class) => app($class));
@@ -224,7 +234,7 @@ class Panel
 
     public function findSettings(string $uriKey): ?Settings\SettingsPage
     {
-        return $this->settingsPages()->first(fn ($p) => $p->uriKey() == $uriKey);
+        return $this->allSettingsPages()->first(fn ($p) => $p->uriKey() == $uriKey);
     }
 
     public function pages(): Collection
@@ -252,6 +262,9 @@ class Panel
         }
         $pages->push(app(Pages\MediaUsagePage::class));
         $pages->push(app(Pages\LanguagesPage::class));
+        if (config('yurba.updates.enabled', true)) {
+            $pages->push(app(Pages\UpdatesPage::class));
+        }
 
         return $pages
             ->filter(fn (Pages\Page $p) => $p->canView($user))
@@ -266,6 +279,21 @@ class Panel
     public function authorizeUsing(Closure $callback): void
     {
         $this->gate = $callback;
+    }
+
+    // who may run updates; by default anyone who may enter the panel
+    public function authorizeUpdatesUsing(Closure $callback): void
+    {
+        $this->updatesGate = $callback;
+    }
+
+    public function canManageUpdates(mixed $user): bool
+    {
+        if (! $this->authorize($user)) {
+            return false;
+        }
+
+        return $this->updatesGate ? (bool) call_user_func($this->updatesGate, $user) : true;
     }
 
     public function authorize(mixed $user): bool

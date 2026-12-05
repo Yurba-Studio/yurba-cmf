@@ -15,22 +15,19 @@
 
 <div class="y-optlog">
     @unless($enabled)
-        <div class="y-flash y-flash--warn" style="margin-bottom:16px">
+        <div class="y-alert y-alert--warn">
             {{ __('Optimization logging is turned off') }} (<code>yurba.media.log</code>). {{ __("New events won't be recorded.") }}
         </div>
     @endunless
 
-    <p class="y-help" style="margin-bottom: 16px;">
-        {{ __('Every uploaded image is recorded here (and every image touched by') }} <code>php artisan yurba:media-optimize</code>{{ __('): downscaled or re-encoded, thumbnail generated, and, when skipped, why.') }}
-        @if($keep > 0){{ __('Only the most recent :count events are kept, older ones are pruned automatically.', ['count' => number_format($keep)]) }} (<code>yurba.media.log_keep</code>)@else {{ __('The log is unbounded.') }} (<code>yurba.media.log_keep</code> ≤ 0)@endif
-    </p>
-
-    <div class="y-toolbar" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px">
-        <div class="y-toolbar__actions">
-            <a href="{{ $link('') }}" class="y-btn y-btn__ghost y-btn__xs {{ $filter == '' ? 'is-active' : '' }}">{{ __('All') }} ({{ $counts['all'] }})</a>
-            <a href="{{ $link('optimized') }}" class="y-btn y-btn__ghost y-btn__xs {{ $filter == 'optimized' ? 'is-active' : '' }}">{{ __('Optimized') }} ({{ $counts['optimized'] }})</a>
-            <a href="{{ $link('skipped') }}" class="y-btn y-btn__ghost y-btn__xs {{ $filter == 'skipped' ? 'is-active' : '' }}">{{ __('Skipped') }} ({{ $counts['skipped'] }})</a>
-        </div>
+    <div class="y-optlog__bar">
+        <nav class="y-segment">
+            @foreach(['' => __('All'), 'optimized' => __('Optimized'), 'skipped' => __('Skipped')] as $key => $label)
+                <a href="{{ $link($key) }}" class="y-segment__item {{ $filter == $key ? 'is-active' : '' }}">
+                    {{ $label }} <span class="y-segment__count">{{ $counts[$key ?: 'all'] }}</span>
+                </a>
+            @endforeach
+        </nav>
         @if($counts['all'] > 0)
             <form method="POST" action="{{ route('yurba.page.handle', 'media-optimization-log') }}"
                   onsubmit="return confirm(@js(__('Clear the entire optimization log?')))">
@@ -96,4 +93,13 @@
     @if($rows->hasPages())
         <div class="y-pagination">{{ $rows->links('yurba::pagination') }}</div>
     @endif
+
+    <p class="y-optlog__note">
+        {!! __('Every uploaded image and every image processed by :command is logged here.', ['command' => '<code>yurba:media-optimize</code>']) !!}
+        @if($keep > 0)
+            {!! __('The last :count events are kept (:key).', ['count' => number_format($keep, 0, '', ' '), 'key' => '<code>yurba.media.log_keep</code>']) !!}
+        @else
+            {!! __('All events are kept (:key).', ['key' => '<code>yurba.media.log_keep</code>']) !!}
+        @endif
+    </p>
 </div>

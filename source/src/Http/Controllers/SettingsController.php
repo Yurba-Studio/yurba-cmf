@@ -6,13 +6,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Yurba\Cmf\Settings\SettingsPage;
 use Yurba\Cmf\Settings\Store;
+use Yurba\Cmf\Support\JsonRecord;
 
 class SettingsController extends Controller
 {
     protected function resolve(string $key): SettingsPage
     {
-        $page = app('yurba.cmf')->findSettings($key);
+        $panel = app('yurba.cmf');
+        $page = $panel->findSettings($key);
         abort_if($page === null, 404);
+        abort_unless($page->canView($panel->user()), 403);
 
         return $page;
     }
@@ -24,7 +27,33 @@ class SettingsController extends Controller
         return view('yurba::settings.form', [
             'page' => $settings,
             'record' => $this->record($settings),
+            'sharedKeys' => config('app.debug') ? $this->sharedKeys($settings) : [],
         ]);
+    }
+
+    // keys other pages also write
+    protected function sharedKeys(SettingsPage $page): array
+    {
+        $own = [];
+        foreach ($page->fields() as $field) {
+            if (! $field->virtual) {
+                $own[$field->column()] = true;
+            }
+        }
+
+        $shared = [];
+        foreach (app('yurba.cmf')->allSettingsPages() as $other) {
+            if ($other->uriKey() == $page->uriKey()) {
+                continue;
+            }
+            foreach ($other->fields() as $field) {
+                if (! $field->virtual && isset($own[$field->column()])) {
+                    $shared[$field->column()][] = $other->label();
+                }
+            }
+        }
+
+        return $shared;
     }
 
     public function save(Request $request, string $page)
@@ -52,7 +81,7 @@ class SettingsController extends Controller
 
     protected function record(SettingsPage $page): Model
     {
-        $record = new class extends Model
+        $record = new class extends Model implements JsonRecord
         {
             protected $guarded = [];
 

@@ -5,6 +5,7 @@ namespace Yurba\Cmf\Content;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Yurba\Cmf\Pages\Page;
+use Yurba\Cmf\Support\JsonRecord;
 
 abstract class ContentPage extends Page
 {
@@ -41,7 +42,7 @@ abstract class ContentPage extends Page
     // throwaway model preloaded with current values so the fields render exactly like on a resource form
     protected function record(): Model
     {
-        $record = new class extends Model
+        $record = new class extends Model implements JsonRecord
         {
             protected $guarded = [];
 

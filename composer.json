@@ -20,10 +20,22 @@
         "illuminate/support": "^11.0|^12.0",
         "illuminate/validation": "^11.0|^12.0"
     },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0",
+        "phpunit/phpunit": "^11.0"
+    },
     "autoload": {
         "psr-4": {
             "Yurba\\Cmf\\": "source/src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Yurba\\Cmf\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "extra": {
         "laravel": {

@@ -13,6 +13,15 @@
 @endphp
 
 @section('content')
+    @if(! empty($sharedKeys))
+        <div class="y-alert y-alert--warn">
+            {{ __('These keys are also used by another settings page, and saving one page overwrites the other:') }}
+            @foreach($sharedKeys as $key => $pages)
+                <code>{{ $key }}</code> ({{ implode(', ', $pages) }}){{ $loop->last ? '' : ',' }}
+            @endforeach
+        </div>
+    @endif
+
     <form method="POST"
           action="{{ route('yurba.settings.save', $page->uriKey()) }}"
           enctype="multipart/form-data" class="y-form y-form--card">

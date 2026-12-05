@@ -12,6 +12,7 @@ class Number extends Text
     public function fill(Request $request, Model $model): void
     {
         $value = $request->input($this->name);
-        $model->{$this->column()} = ($value === null || $value === '') ? null : $value + 0;
+        // without a numeric rule a non-numeric post reaches here, and "abc" + 0 is a TypeError
+        $model->{$this->column()} = ($value === null || $value === '' || ! is_numeric($value)) ? null : $value + 0;
     }
 }

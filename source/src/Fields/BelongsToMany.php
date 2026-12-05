@@ -89,7 +89,12 @@ class BelongsToMany extends Field
     // sync the pivot once the record exists (empty selection detaches all)
     public function afterSave(Request $request, Model $model): void
     {
-        $ids = array_values(array_filter((array) $request->input($this->name, []), fn ($v) => $v !== '' && $v !== null));
+        // only the records the field offers: a forged id would be a pivot row to nothing, or a foreign-key error
+        $known = array_map('strval', array_keys($this->options()));
+        $ids = array_values(array_filter(
+            (array) $request->input($this->name, []),
+            fn ($v) => is_scalar($v) && in_array((string) $v, $known, true)
+        ));
 
         $model->{$this->relationMethod()}()->sync($ids);
     }

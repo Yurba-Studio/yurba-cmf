@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Yurba\Cmf\Media\ImageOptimizer;
 use Yurba\Cmf\Media\Media;
 use Yurba\Cmf\Media\MediaOptimization;
+use Yurba\Cmf\Support\Like;
 use Yurba\Cmf\Support\Upload;
 
 class MediaController extends Controller
@@ -23,7 +24,7 @@ class MediaController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         $media = Media::query()
-            ->when($search != '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->when($search != '', fn ($q) => $q->where('name', 'like', Like::contains($q, $search)))
             ->latest()
             ->latest('id')
             ->paginate((int) config('yurba.media.per_page', 24))
@@ -39,7 +40,7 @@ class MediaController extends Controller
         $search = trim((string) $request->query('q', ''));
         $perPage = (int) config('yurba.media.picker_per_page', 36);
         $paginator = Media::query()
-            ->when($search != '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->when($search != '', fn ($q) => $q->where('name', 'like', Like::contains($q, $search)))
             ->latest()
             ->latest('id')
             ->paginate($perPage);
@@ -60,7 +61,11 @@ class MediaController extends Controller
     {
         $this->guard();
 
-        $mimes = (string) config('yurba.media.mimes', 'jpeg,jpg,png,gif,webp,avif,pdf');
+        // svg/html would run scripts from the public disk
+        $mimes = implode(',', array_filter(
+            array_map(fn ($m) => strtolower(trim($m)), explode(',', (string) config('yurba.media.mimes', 'jpeg,jpg,png,gif,webp,avif,pdf'))),
+            fn ($m) => $m != '' && ! in_array($m, ['svg', 'svgz', 'html', 'htm', 'xhtml', 'xml', 'js'], true)
+        ));
         $maxKb = (int) config('yurba.media.max_kb', 8192);
 
         $request->validate([

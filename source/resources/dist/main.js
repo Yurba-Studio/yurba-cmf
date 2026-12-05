@@ -443,7 +443,7 @@
         function add(root) {
             var body = root.querySelector('[data-repeater-body]')
             var tpl = root.querySelector('[data-repeater-template]')
-            // past the highest index in use: the row count repeats an index once a row is removed, and same-named inputs overwrite each other
+            // past the highest index in use: after a removal the row count repeats an index, and inputs overwrite
             var next = 0
             body.querySelectorAll('[name]').forEach(function (el) {
                 var m = /^[^\[]+\[(\d+)\]/.exec(el.name)

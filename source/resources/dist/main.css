@@ -472,6 +472,110 @@
     color: var(--y-danger);
 }
 
+.y-alert--warn {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+.y-segment {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    background: var(--y-surface-2);
+    border: 1px solid var(--y-border);
+    border-radius: 10px;
+}
+
+.y-segment__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    color: var(--y-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.y-segment__item:hover {
+    color: var(--y-text);
+}
+
+.y-segment__item.is-active {
+    color: var(--y-text);
+    background: var(--y-surface);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .08);
+}
+
+.y-segment__count {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--y-border);
+    font-size: 11.5px;
+    line-height: 18px;
+    text-align: center;
+}
+
+.y-segment__item.is-active .y-segment__count {
+    color: #fff;
+    background: var(--y-accent);
+}
+
+.y-optlog__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.y-optlog__note {
+    margin: 14px 2px 0;
+    color: var(--y-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.y-optlog__note code {
+    font-size: 12px;
+}
+
+.y-updates .y-form--card + .y-form--card {
+    margin-top: 18px;
+}
+
+.y-updates__versions {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 18px;
+    margin: 0 0 18px;
+}
+
+.y-updates__versions dt {
+    color: var(--y-text-soft);
+}
+
+.y-updates__versions dd {
+    margin: 0;
+}
+
+.y-updates__log {
+    max-height: 360px;
+    overflow: auto;
+    margin: 0;
+    padding: 12px;
+    border-radius: var(--y-radius);
+    background: #111827;
+    color: #e5e7eb;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+}
+
 .y-alert ul {
     margin: 0;
     padding-left: 18px;
@@ -1872,9 +1976,8 @@ tr.is-dragging {
 .y-locale-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px 14px;
     margin-bottom: 16px;
 }
 
@@ -1905,7 +2008,8 @@ tr.is-dragging {
 
 .y-locale-bar__note {
     color: var(--y-muted);
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.4;
 }
 
 .y-langs__table .y-input {

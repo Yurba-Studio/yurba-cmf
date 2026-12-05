@@ -70,12 +70,24 @@ class ServiceProvider extends BaseServiceProvider
                 Console\SettingsMakeCommand::class,
                 Console\MediaOptimizeCommand::class,
                 Console\PublishScheduledCommand::class,
+                Console\UpdateCommand::class,
             ]);
         }
 
         if (config('yurba.publish_scheduler', true)) {
-            $this->app->booted(function () {
-                $this->app->make(Schedule::class)->command('yurba:publish-scheduled')->everyMinute();
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->command('yurba:publish-scheduled')->everyMinute();
+            });
+        }
+
+        if (config('yurba.updates.enabled', true)) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->call(fn () => $this->app->make(Updates\Updater::class)->heartbeat())
+                    ->name('yurba:update-heartbeat')->everyMinute();
+                // a process only when there is something to run
+                $schedule->command('yurba:update')
+                    ->everyMinute()->when(fn () => $this->app->make(Updates\Updater::class)->busy())
+                    ->withoutOverlapping(30)->runInBackground();
             });
         }
 

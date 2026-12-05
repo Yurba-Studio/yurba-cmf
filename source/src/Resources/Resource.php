@@ -109,9 +109,10 @@ abstract class Resource
         $search = trim((string) $request->query('q', ''));
         $columns = $this->searchableColumns();
         if ($search != '' && $columns) {
-            $query->where(function (Builder $q) use ($columns, $search) {
+            $pattern = \Yurba\Cmf\Support\Like::contains($query, $search);
+            $query->where(function (Builder $q) use ($columns, $pattern) {
                 foreach ($columns as $col) {
-                    $q->orWhere($col, 'like', "%{$search}%");
+                    $q->orWhere($col, 'like', $pattern);
                 }
             });
         }
@@ -151,7 +152,7 @@ abstract class Resource
         return app('yurba.cmf')->perPage();
     }
 
-    // each gate defers to a model Policy ability when defined; with neither, everything is allowed and only the panel entry gate applies
+    // each gate defers to a Policy ability when defined; otherwise only the panel entry gate applies
 
     public function canViewAny($user = null): bool
     {
@@ -176,6 +177,32 @@ abstract class Resource
     public function canDelete($user = null, ?Model $record = null): bool
     {
         return $this->policyCheck('delete', $user, $record) ?? true;
+    }
+
+    // fall back to delete
+    public function canRestore($user, Model $record): bool
+    {
+        return $this->policyCheck('restore', $user, $record) ?? $this->canDelete($user, $record);
+    }
+
+    public function canForceDelete($user, Model $record): bool
+    {
+        return $this->policyCheck('forceDelete', $user, $record) ?? $this->canDelete($user, $record);
+    }
+
+    public function canReorder($user = null): bool
+    {
+        return $this->policyCheck('reorder', $user) ?? $this->canUpdate($user, $this->newModel());
+    }
+
+    public function allowsExport($user = null): bool
+    {
+        return $this->canExport() && ($this->policyCheck('export', $user) ?? $this->canViewAny($user));
+    }
+
+    public function allowsImport($user = null): bool
+    {
+        return $this->canImport() && ($this->policyCheck('import', $user) ?? $this->canCreate($user));
     }
 
     // null = no such policy method (no opinion)
@@ -226,6 +253,19 @@ abstract class Resource
         return 25;
     }
 
+    // columns kept out of revision history (a restore leaves them as they are); add your own secrets
+    public function revisionExcept(): array
+    {
+        $except = ['password', 'remember_token'];
+        foreach ($this->fields() as $field) {
+            if ($field instanceof \Yurba\Cmf\Fields\Text && $field->type == 'password') {
+                $except[] = $field->column();
+            }
+        }
+
+        return array_values(array_unique($except));
+    }
+
     public function recordRevision(Model $model, mixed $user = null): void
     {
         if (! $this->hasRevisions()) {
@@ -235,7 +275,7 @@ abstract class Resource
         Revision::create([
             'revisionable_type' => $model->getMorphClass(),
             'revisionable_id' => $model->getKey(),
-            'data' => $model->getAttributes(),
+            'data' => array_diff_key($model->getAttributes(), array_flip($this->revisionExcept())),
             'user_id' => $user?->getAuthIdentifier(),
             'user_name' => $user->name ?? $user->email ?? null,
         ]);
@@ -348,12 +388,12 @@ abstract class Resource
         ));
     }
 
-    public function validationRules(): array
+    public function validationRules(?Model $record = null): array
     {
         $rules = [];
         foreach ($this->formFields() as $field) {
             if (! empty($field->rules)) {
-                $rules[$field->name] = $field->rules;
+                $rules[$field->name] = $field->rulesFor($record);
             }
         }
 

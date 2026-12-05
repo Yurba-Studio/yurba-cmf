@@ -86,11 +86,11 @@ class Repeater extends Field
                     $file = $request->file("{$this->name}.{$i}.{$col}");
                     $entry[$col] = $file
                         ? $this->storeImage($file, $conf['dir'] ?? 'content', "{$this->name}.{$i}.{$col}")
-                        : trim((string) ($row[$col] ?? '')); // hidden input keeps the current image
+                        : $this->cell($row, $col); // hidden input keeps the current image
                 } elseif (is_array($conf) && ! empty($conf['editor'])) {
-                    $entry[$col] = (new Editor($col))->sanitize((string) ($row[$col] ?? ''));
+                    $entry[$col] = (new Editor($col))->sanitize($this->cell($row, $col));
                 } else {
-                    $entry[$col] = trim((string) ($row[$col] ?? ''));
+                    $entry[$col] = $this->cell($row, $col);
                 }
 
                 // an unticked checkbox posts its hidden "0", which is not content
@@ -109,6 +109,14 @@ class Repeater extends Field
         }
 
         $model->{$this->column()} = array_values($clean);
+    }
+
+    // a cell posted as an array (name[0][col][]=...) would be "Array to string", which Laravel turns into a 500
+    protected function cell(array $row, string|int $col): string
+    {
+        $value = $row[$col] ?? '';
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     protected function storeImage($file, string $dir, ?string $attribute = null): string

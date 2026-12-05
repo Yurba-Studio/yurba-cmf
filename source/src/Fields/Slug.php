@@ -50,7 +50,7 @@ class Slug extends Field
         return null;
     }
 
-    // blank: Sluggable derives it on create, the current slug stays on edit; a given value is normalised and made unique
+    // blank: derived on create, kept on edit; a given value is normalised and made unique
     public function fill(Request $request, Model $model): void
     {
         $value = trim((string) $request->input($this->name, ''));

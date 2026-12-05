@@ -16,7 +16,7 @@ class Text extends Field
         return $this;
     }
 
-    // a password box never echoes the stored hash, and left blank it keeps it (re-saving the hash would hash it again through a mutator)
+    // a password box never echoes the stored hash, and left blank keeps it (a mutator would hash the hash)
     public function formValue(Model $model): mixed
     {
         return $this->type == 'password' ? '' : parent::formValue($model);

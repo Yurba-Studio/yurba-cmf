@@ -6,7 +6,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
-// files land in the web root, so they are checked by content and named by the detected type, never the client's extension (shell.php, gif/html polyglots)
+// files land in the web root, so they are checked by content and named by the sniffed type, never the client's
 class Upload
 {
     public static function imageExtensions(): array

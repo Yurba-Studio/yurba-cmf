@@ -5,6 +5,7 @@ namespace Yurba\Cmf\Fields;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Yurba\Cmf\Support\JsonRecord;
 
 abstract class Field
 {
@@ -26,7 +27,7 @@ abstract class Field
     // preset name or pixel width; null = original
     public int|string|null $thumb = null;
 
-    // translatable: a value per locale; copyOnCreate: a new locale is seeded from the default one; otherwise one shared value
+    // translatable: a value per locale; copyOnCreate: seeded from the default locale; otherwise one shared value
     public bool $translatable = false;
     public bool $copyOnCreate = false;
 
@@ -57,6 +58,17 @@ abstract class Field
         $this->rules = is_array($rules) ? $rules : explode('|', $rules);
 
         return $this;
+    }
+
+    // {id} -> record key (NULL on create), e.g. unique:posts,slug,{id}
+    public function rulesFor(?Model $record = null): array
+    {
+        $id = $record !== null && $record->exists && $record->getKey() !== null ? (string) $record->getKey() : 'NULL';
+
+        return array_map(
+            fn ($rule) => is_string($rule) ? str_replace('{id}', $id, $rule) : $rule,
+            $this->rules
+        );
     }
 
     public function sortable(bool $v = true): static
@@ -110,7 +122,7 @@ abstract class Field
         return $this;
     }
 
-    // password inputs and the model's $hidden attributes (hashes, tokens) never reach the detail page or a csv export, whatever the flags say
+    // password inputs and $hidden attributes never reach the detail page or a csv export, whatever the flags say
     public function isSensitive(?Model $model = null): bool
     {
         if ($this instanceof Text && $this->type == 'password') {
@@ -214,7 +226,8 @@ abstract class Field
         }
 
         $actual = $input[$this->condition['field']] ?? null;
-        $actual = $actual === null ? '' : (string) $actual;
+        // an array posted in its place would be "Array to string", which Laravel turns into a 500
+        $actual = is_scalar($actual) ? (string) $actual : '';
 
         return in_array($actual, $this->condition['values'], true);
     }
@@ -241,7 +254,24 @@ abstract class Field
 
     public function fill(Request $request, Model $model): void
     {
-        $model->{$this->column()} = $request->input($this->name);
+        $value = $request->input($this->name);
+
+        if (is_array($value) && ! $this->acceptsArray($model)) {
+            $value = null;
+        }
+
+        $model->{$this->column()} = $value;
+    }
+
+    // name[]=... on a plain column would be a 500 on save
+    protected function acceptsArray(Model $model): bool
+    {
+        $column = $this->column();
+
+        return $model instanceof JsonRecord
+            || $model->hasCast($column)
+            || $model->hasSetMutator($column)
+            || $model->hasAttributeSetMutator($column);
     }
 
     // multi-key fields (the SEO block) override this to load all their keys

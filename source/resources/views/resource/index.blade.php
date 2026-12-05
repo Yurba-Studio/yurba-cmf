@@ -7,7 +7,7 @@
 @section('content')
     @php($fields = $res->indexFields())
     @php($bulk = $res->bulkActions())
-    @php($reorder = $res->reorderable() && ! request()->filled('sort') && ($res->defaultSort()[0] ?? null) == $res->reorderable())
+    @php($reorder = $res->reorderable() && ! request()->filled('sort') && ($res->defaultSort()[0] ?? null) == $res->reorderable() && $res->canReorder($yurbaUser))
     @php($colspan = count($fields) + 1 + (count($bulk) ? 1 : 0) + ($reorder ? 1 : 0))
 
     @php($filters = $res->filters())
@@ -36,11 +36,11 @@
             @endif
 
             <span class="y-toolbar__actions">
-                @if($res->canExport())
+                @if($res->allowsExport($yurbaUser))
                     <a href="{{ route('yurba.resource.export', array_merge(request()->query(), ['resource' => $res->uriKey()])) }}"
                        class="y-btn y-btn__ghost">{{ __('Export CSV') }}</a>
                 @endif
-                @if($res->canImport())
+                @if($res->allowsImport($yurbaUser))
                     <a href="{{ route('yurba.resource.import', $res->uriKey()) }}" class="y-btn y-btn__ghost">{{ __('Import CSV') }}</a>
                 @endif
                 @if($res->canCreate($yurbaUser))
@@ -136,11 +136,13 @@
                         <td>
                             <div class="y-col-actions">
                             @if($res->usesSoftDeletes() && $record->trashed())
-                                @if($res->canDelete($yurbaUser, $record))
+                                @if($res->canRestore($yurbaUser, $record))
                                     <form method="POST" action="{{ route('yurba.resource.restore', [$res->uriKey(), $record->getKey()]) }}" class="y-inline">
                                         @csrf
                                         <button type="submit" class="y-btn y-btn__ghost y-btn__xs {{ $ic ? 'y-btn__icon' : '' }}" @if($ic) title="{{ __('Restore') }}" aria-label="{{ __('Restore') }}" @endif>@include('yurba::partials.action-inner', ['icon' => 'restore', 'text' => __('Restore')])</button>
                                     </form>
+                                @endif
+                                @if($res->canForceDelete($yurbaUser, $record))
                                     <form method="POST" action="{{ route('yurba.resource.forceDelete', [$res->uriKey(), $record->getKey()]) }}" onsubmit="return confirm(@js(__('Permanently delete this :name? This cannot be undone.', ['name' => \Illuminate\Support\Str::lower($res->label())])));" class="y-inline">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="y-btn y-btn__danger y-btn__xs {{ $ic ? 'y-btn__icon' : '' }}" @if($ic) title="{{ __('Delete permanently') }}" aria-label="{{ __('Delete permanently') }}" @endif>@include('yurba::partials.action-inner', ['icon' => 'delete_forever', 'text' => __('Delete permanently')])</button>

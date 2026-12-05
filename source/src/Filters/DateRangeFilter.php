@@ -8,17 +8,25 @@ class DateRangeFilter extends Filter
 {
     public function isActive(mixed $value): bool
     {
-        return is_array($value) && (filled($value['from'] ?? null) || filled($value['to'] ?? null));
+        return is_array($value) && ($this->bound($value, 'from') !== null || $this->bound($value, 'to') !== null);
     }
 
     public function apply(Builder $query, mixed $value): void
     {
-        if (filled($value['from'] ?? null)) {
-            $query->whereDate($this->column(), '>=', $value['from']);
+        if (($from = $this->bound($value, 'from')) !== null) {
+            $query->whereDate($this->column(), '>=', $from);
         }
-        if (filled($value['to'] ?? null)) {
-            $query->whereDate($this->column(), '<=', $value['to']);
+        if (($to = $this->bound($value, 'to')) !== null) {
+            $query->whereDate($this->column(), '<=', $to);
         }
+    }
+
+    // a query string can make either end an array (f[x][from][]=...), which the query builder can't bind as a date
+    protected function bound(mixed $value, string $end): ?string
+    {
+        $date = is_array($value) ? ($value[$end] ?? null) : null;
+
+        return is_scalar($date) && filled($date) ? (string) $date : null;
     }
 
     public function component(): string

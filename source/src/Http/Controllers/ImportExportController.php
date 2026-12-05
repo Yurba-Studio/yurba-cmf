@@ -4,6 +4,7 @@ namespace Yurba\Cmf\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Yurba\Cmf\Facades\Yurba;
 use Yurba\Cmf\Fields\Tags;
 use Yurba\Cmf\Resources\Resource;
@@ -22,7 +23,7 @@ class ImportExportController extends Controller
     public function export(Request $request, string $resource)
     {
         $res = $this->resolve($resource);
-        abort_unless($res->canExport() && $res->canViewAny(Yurba::user()), 403);
+        abort_unless($res->allowsExport(Yurba::user()), 403);
 
         $columns = $res->exportColumns();
         $filename = $res->uriKey().'-'.date('Ymd-His').'.csv';
@@ -61,7 +62,7 @@ class ImportExportController extends Controller
     public function importForm(string $resource)
     {
         $res = $this->resolve($resource);
-        abort_unless($res->canImport() && $res->canCreate(Yurba::user()), 403);
+        abort_unless($res->allowsImport(Yurba::user()), 403);
 
         return view('yurba::resource.import', ['res' => $res]);
     }
@@ -69,7 +70,7 @@ class ImportExportController extends Controller
     public function import(Request $request, string $resource)
     {
         $res = $this->resolve($resource);
-        abort_unless($res->canImport() && $res->canCreate(Yurba::user()), 403);
+        abort_unless($res->allowsImport(Yurba::user()), 403);
 
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:8192'],
@@ -104,7 +105,7 @@ class ImportExportController extends Controller
             $existing = ! empty($id) ? $res->query()->find($id) : null;
             if ($existing && ! $res->canUpdate($user, $existing)) {
                 $failed++;
-                $errors[] = "Row {$line}: ".__('You may not update this record.');
+                $errors[] = __('Row :line: :error', ['line' => $line, 'error' => __('You may not update this record.')]);
 
                 continue;
             }
@@ -131,17 +132,19 @@ class ImportExportController extends Controller
                 $present[] = $fields[$col];
             }
 
+            // new records: rules of every field
+            $checked = $existing ? $present : array_filter($fields, fn ($f) => $f->passesCondition($input));
             $rules = [];
-            foreach ($present as $field) {
+            foreach ($checked as $field) {
                 if (! empty($field->rules)) {
-                    $rules[$field->name] = $field->rules;
+                    $rules[$field->name] = $field->rulesFor($existing);
                 }
             }
             if ($rules) {
                 $validator = Validator::make($input, $rules);
                 if ($validator->fails()) {
                     $failed++;
-                    $errors[] = "Row {$line}: ".$validator->errors()->first();
+                    $errors[] = __('Row :line: :error', ['line' => $line, 'error' => $validator->errors()->first()]);
 
                     continue;
                 }
@@ -154,20 +157,27 @@ class ImportExportController extends Controller
             try {
                 $record = $existing ?? $res->newModel();
                 $sub = Request::create('/', 'POST', $input);
-                foreach ($present as $field) {
-                    $field->fill($sub, $record);
-                }
-                $record->save();
-                foreach ($present as $field) {
-                    $field->afterSave($sub, $record);
-                }
-                if (! $existing || $record->wasChanged()) {
-                    $res->recordRevision($record, $user);
-                }
+                $record->getConnection()->transaction(function () use ($present, $sub, $record, $existing, $res, $user) {
+                    foreach ($present as $field) {
+                        $field->fill($sub, $record);
+                    }
+                    $record->save();
+                    foreach ($present as $field) {
+                        $field->afterSave($sub, $record);
+                    }
+                    if (! $existing || $record->wasChanged()) {
+                        $res->recordRevision($record, $user);
+                    }
+                });
                 $existing ? $updated++ : $created++;
-            } catch (\Throwable $e) {
+            } catch (ValidationException $e) {
                 $failed++;
-                $errors[] = "Row {$line}: ".$e->getMessage();
+                $errors[] = __('Row :line: :error', ['line' => $line, 'error' => collect($e->errors())->flatten()->first()]);
+            } catch (\Throwable $e) {
+                // db errors may expose sql
+                report($e);
+                $failed++;
+                $errors[] = __('Row :line: :error', ['line' => $line, 'error' => __('the record could not be saved (see the log).')]);
             }
         }
 

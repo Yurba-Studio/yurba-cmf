@@ -37,7 +37,7 @@ class HandleRedirects
         $hit = $map[$from];
         $target = $hit['to'];
 
-        // loop guard: a chain back to a visited path (or an absolute url to this host) is ignored rather than served as a 301 loop
+        // loop guard: a chain back to a visited path (or an absolute url to this host) is ignored, not a 301 loop
         if (Redirect::loops($from, $map, $request->getHost())) {
             return $next($request);
         }
