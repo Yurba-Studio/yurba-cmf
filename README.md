@@ -1,6 +1,6 @@
 # YurbaCMF
 
-An admin panel and a small content framework for Laravel, in plain Blade and vanilla CSS
+A lightweight, dependency-free auto-CRUD admin panel and content framework for Laravel in plain Blade and vanilla CSS.
 
 [Documentation](docs/index.md) ⋅ [Packagist](https://packagist.org/packages/yurba/cmf)
 
