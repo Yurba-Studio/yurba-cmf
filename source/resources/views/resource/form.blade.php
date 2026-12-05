@@ -53,7 +53,6 @@
                        class="y-locale-bar__tab {{ $code == $activeLocale ? 'is-active' : '' }}">{{ $def['label'] }}</a>
                 @endforeach
             </div>
-            <span class="y-locale-bar__note">{{ __('Shared fields apply to all languages.') }}</span>
         </div>
     @endif
 

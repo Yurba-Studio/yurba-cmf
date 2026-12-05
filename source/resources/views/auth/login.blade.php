@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in · {{ $yurbaBrand }}</title>
-    <link rel="stylesheet" href="{{ asset('vendor/yurba/main.css') }}">
+    @if(config('yurba.ui.icons', true))
+        <link rel="stylesheet" href="{{ asset('vendor/yurba/fonts.css') }}?v={{ @filemtime(public_path('vendor/yurba/fonts.css')) }}">
+    @endif
+    <link rel="stylesheet" href="{{ asset('vendor/yurba/main.css') }}?v={{ @filemtime(public_path('vendor/yurba/main.css')) }}">
     @foreach($yurbaStyles as $href)
         <link rel="stylesheet" href="{{ $href }}">
     @endforeach
@@ -15,7 +18,7 @@
         <div class="y-login__brand">
             <img src="{{ $yurbaLogo }}" alt="{{ $yurbaBrand }}" class="y-brand__logo">
             @unless($yurbaHideBrand)
-                <span>{{ $yurbaBrand }}</span>
+                <span>@include('yurba::partials.brand-name')</span>
             @endunless
         </div>
         <h1>{{ __('Sign in to the panel') }}</h1>

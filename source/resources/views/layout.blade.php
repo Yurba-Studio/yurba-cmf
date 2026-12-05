@@ -48,7 +48,7 @@
             <a href="{{ route('yurba.dashboard') }}" class="y-brand">
                 <img src="{{ $yurbaLogo }}" alt="{{ $yurbaBrand }}" class="y-brand__logo">
                 @unless($yurbaHideBrand)
-                    <span class="y-brand__name">{{ $yurbaBrand }}</span>
+                    <span class="y-brand__name">@include('yurba::partials.brand-name')</span>
                 @endunless
             </a>
 
@@ -156,7 +156,7 @@
             </main>
 
             <footer class="y-footer">
-                <span>Powered by <a href="https://dev.yurba.one" target="_blank" rel="noopener noreferrer">YurbaCMF</a></span>
+                <span>Powered by <a href="https://cmf.yurba.one" target="_blank" rel="noopener noreferrer">YurbaCMF</a></span>
                 <span class="y-footer__version">v{{ \Yurba\Cmf\Panel::VERSION }}</span>
             </footer>
         </div>
