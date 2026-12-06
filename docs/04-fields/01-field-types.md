@@ -14,6 +14,7 @@ label is optional) and chain [modifiers](02-modifiers.md). All fields are in `Yu
 | `Select` | a dropdown from `->options([...])`; `->nullable()` allows none |
 | `Slug` | an editable permalink: see [Editor and slug](04-editor-and-slug.md) |
 | `Image` | an upload to `public/uploads/{dir}`, `->dir('covers')`; stores the web path |
+| `Video` | an MP4 or WebM upload to `public/uploads/{dir}` (`videos` by default) with a player and a remove box |
 | `Media` | a file from the [media library](../07-media-library.md), or a new upload into it |
 | `Editor` | rich text: see [Editor and slug](04-editor-and-slug.md) |
 | `Tags` | a comma-separated list in an array column |

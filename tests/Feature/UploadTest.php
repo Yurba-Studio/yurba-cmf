@@ -2,9 +2,13 @@
 
 namespace Yurba\Cmf\Tests\Feature;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Yurba\Cmf\Fields\Video;
 use Yurba\Cmf\Media\Media;
+use Yurba\Cmf\Tests\Fixtures\Post;
 use Yurba\Cmf\Tests\TestCase;
 
 class UploadTest extends TestCase
@@ -39,6 +43,17 @@ class UploadTest extends TestCase
             .$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 0, 0, 0, 0))
             .$chunk('IDAT', gzcompress($rows))
             .$chunk('IEND', '');
+    }
+
+    // the smallest file sniffed as video/mp4: an ftyp box and an empty mdat box
+    protected function mp4(): string
+    {
+        return pack('N', 24).'ftypisom'.pack('N', 512).'isommp41'.pack('N', 8).'mdat';
+    }
+
+    protected function fillVideo(Post $post, array $input, array $files = []): void
+    {
+        Video::make('clip')->dir('clips')->fill(Request::create('/', 'POST', $input, [], $files), $post);
     }
 
     public function test_editor_upload_is_named_by_its_content(): void
@@ -108,5 +123,35 @@ class UploadTest extends TestCase
 
         $this->assertSame(0, Media::count());
         Storage::disk('public')->assertMissing($media->path);
+    }
+
+    public function test_video_field_stores_the_file_by_its_content(): void
+    {
+        $post = new Post;
+        $this->fillVideo($post, [], ['clip' => $this->realFile('intro.mov', $this->mp4())]);
+
+        $this->published[] = $post->clip;
+        $this->assertStringStartsWith('/uploads/clips/', $post->clip);
+        $this->assertStringEndsWith('.mp4', $post->clip);
+        $this->assertFileExists(public_path(ltrim($post->clip, '/')));
+    }
+
+    public function test_video_field_refuses_other_files(): void
+    {
+        $this->expectException(ValidationException::class);
+
+        $this->fillVideo(new Post, [], ['clip' => $this->realFile('intro.mp4', '<html><script>alert(1)</script></html>')]);
+    }
+
+    public function test_video_field_keeps_or_removes_the_stored_video(): void
+    {
+        $post = new Post;
+        $post->clip = '/uploads/clips/old.mp4';
+
+        $this->fillVideo($post, []);
+        $this->assertSame('/uploads/clips/old.mp4', $post->clip);
+
+        $this->fillVideo($post, ['clip__remove' => '1']);
+        $this->assertNull($post->clip);
     }
 }

@@ -11,7 +11,7 @@ use Yurba\Cmf\Settings\Store;
 
 class Panel
 {
-    public const VERSION = '1.1.1';
+    public const VERSION = '1.1.2';
 
     protected ?Closure $gate = null;
 

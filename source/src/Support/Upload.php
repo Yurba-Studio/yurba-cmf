@@ -16,17 +16,19 @@ class Upload
         return array_values(array_filter(array_map(fn ($m) => strtolower(trim($m)), explode(',', $mimes))));
     }
 
+    public static function videoExtensions(): array
+    {
+        $mimes = (string) config('yurba.uploads.video_mimes', 'mp4,webm');
+
+        return array_values(array_filter(array_map(fn ($m) => strtolower(trim($m)), explode(',', $mimes))));
+    }
+
     public static function publicImage(UploadedFile $file, string $dir, string $attribute = 'file'): string
     {
         $allowed = static::imageExtensions();
         $maxKb = (int) config('yurba.uploads.image_max_kb', config('yurba.media.max_kb', 8192));
 
-        $validator = Validator::make(['file' => $file], [
-            'file' => ['required', 'file', 'mimes:'.implode(',', $allowed), 'max:'.$maxKb],
-        ]);
-        if ($validator->fails()) {
-            throw ValidationException::withMessages([$attribute => $validator->errors()->all()]);
-        }
+        static::validate($file, $allowed, $maxKb, $attribute);
 
         // laravel's "image" rule lets svg through and rejects avif, so check the sniffed type here
         $ext = static::safeExtension($file, $allowed);
@@ -34,6 +36,37 @@ class Upload
             throw ValidationException::withMessages([$attribute => [__('validation.mimes', ['attribute' => $attribute, 'values' => implode(', ', $allowed)])]]);
         }
 
+        return static::moveToPublic($file, $dir, $ext);
+    }
+
+    // moved, not read into memory, so a large file needs no more than the upload limits
+    public static function publicVideo(UploadedFile $file, string $dir, string $attribute = 'file'): string
+    {
+        $allowed = static::videoExtensions();
+        $maxKb = (int) config('yurba.uploads.video_max_kb', 102400);
+
+        static::validate($file, $allowed, $maxKb, $attribute);
+
+        $ext = static::safeExtension($file, $allowed);
+        if ($ext === null || ! str_starts_with((string) $file->getMimeType(), 'video/')) {
+            throw ValidationException::withMessages([$attribute => [__('validation.mimes', ['attribute' => $attribute, 'values' => implode(', ', $allowed)])]]);
+        }
+
+        return static::moveToPublic($file, $dir, $ext);
+    }
+
+    protected static function validate(UploadedFile $file, array $allowed, int $maxKb, string $attribute): void
+    {
+        $validator = Validator::make(['file' => $file], [
+            'file' => ['required', 'file', 'mimes:'.implode(',', $allowed), 'max:'.$maxKb],
+        ]);
+        if ($validator->fails()) {
+            throw ValidationException::withMessages([$attribute => $validator->errors()->all()]);
+        }
+    }
+
+    protected static function moveToPublic(UploadedFile $file, string $dir, string $ext): string
+    {
         $dir = trim($dir, '/');
         $target = public_path($dir);
         if (! is_dir($target)) {

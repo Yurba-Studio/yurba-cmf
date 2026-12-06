@@ -44,13 +44,18 @@ then Panel.
 | `thumb_default` | `'small'` | the size when none is given |
 | `log`, `log_keep` | `true`, `1000` | the optimisation log and how many rows it keeps (0: all) |
 
-## Editor uploads: `uploads`
+## Editor and video uploads: `uploads`
 
 | Key | Default | |
 | --- | --- | --- |
 | `dir` | `'uploads/editor'` | the public folder for images from the Editor field |
 | `max_kb` | `4096` | the largest image |
 | `mimes` | `jpeg,jpg,png,gif,webp,avif` | allowed types |
+| `video_mimes` | `mp4,webm` | types the Video field takes |
+| `video_max_kb` | `102400` | the largest video |
+
+A video bigger than PHP's `upload_max_filesize` or `post_max_size`, or the web server's body limit (`client_max_body_size`
+in nginx), never reaches the panel: raise those too.
 
 ## Editor: `editor`
 

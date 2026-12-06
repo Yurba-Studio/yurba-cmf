@@ -75,6 +75,9 @@ return [
         'max_kb' => 4096,
         // no svg: it can carry scripts
         'mimes' => 'jpeg,jpg,png,gif,webp,avif',
+        // the Video field; PHP's upload_max_filesize and post_max_size and the web server's body limit must allow it too
+        'video_mimes' => 'mp4,webm',
+        'video_max_kb' => 102400,
     ],
 
     'media' => [
