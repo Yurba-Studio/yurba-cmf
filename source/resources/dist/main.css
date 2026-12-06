@@ -1374,10 +1374,20 @@ tr.is-dragging {
     resize: vertical;
 }
 
-.y-repeater__vis {
+.y-repeater__table .y-repeater__vis {
     width: 66px;
     text-align: center;
-    vertical-align: middle;
+}
+
+.y-repeater__table td.y-repeater__vis input[type="checkbox"] {
+    margin-top: 9px;
+}
+
+.y-repeater__table [data-repeater-remove] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 16px;
 }
 
 .y-repeater > .y-btn {
