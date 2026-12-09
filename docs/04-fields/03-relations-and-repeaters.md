@@ -57,6 +57,9 @@ Repeater::make('slides')
 - Rows show as a table; `->stacked()` shows them as cards, better for images and rich text.
 - Each row has a "Visible" switch, saved as `visible` in the row, for the site to skip hidden rows;
   `->withVisible(false)` removes it.
+- Rows can be reordered by dragging the handle at the start of a row (or the bottom of a card); with the handle
+  focused, arrow up and arrow down move the row. The rows are saved in the order shown. `->reorderable(false)` removes
+  the handle.
 
 ## Tags
 

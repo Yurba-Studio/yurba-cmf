@@ -5,6 +5,7 @@ namespace Yurba\Cmf\Tests\Unit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Yurba\Cmf\Fields\Field;
+use Yurba\Cmf\Fields\Repeater;
 use Yurba\Cmf\Fields\Text;
 use Yurba\Cmf\Support\JsonRecord;
 use Yurba\Cmf\Tests\Fixtures\Post;
@@ -39,5 +40,22 @@ class FieldFillTest extends TestCase
         };
 
         $this->assertSame('["a"]', $this->fill(Text::make('tags'), $model, ['a']));
+    }
+
+    public function test_repeater_keeps_the_posted_row_order(): void
+    {
+        $model = new class extends Model
+        {
+            protected $casts = ['specs' => 'array'];
+        };
+
+        // rows dragged into a new order keep their old indexes; the order they are posted in wins
+        $this->fill(Repeater::make('specs')->withVisible(false), $model, [
+            2 => ['label' => 'c', 'value' => '3'],
+            0 => ['label' => 'a', 'value' => '1'],
+            1 => ['label' => 'b', 'value' => '2'],
+        ]);
+
+        $this->assertSame(['c', 'a', 'b'], array_column($model->specs, 'label'));
     }
 }

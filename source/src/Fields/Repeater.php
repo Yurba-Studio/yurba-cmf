@@ -15,6 +15,9 @@ class Repeater extends Field
 
     public string $addLabel = 'Add row';
 
+    // rows can be dragged (or moved with the arrow keys) by their handle; the posted order is the saved order
+    public bool $reorderable = true;
+
     // 'table' (one row per line) or 'stacked' (one card per item)
     public string $layout = 'table';
 
@@ -41,6 +44,13 @@ class Repeater extends Field
     public function addLabel(string $label): static
     {
         $this->addLabel = $label;
+
+        return $this;
+    }
+
+    public function reorderable(bool $v = true): static
+    {
+        $this->reorderable = $v;
 
         return $this;
     }

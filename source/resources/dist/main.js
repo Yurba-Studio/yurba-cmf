@@ -463,6 +463,84 @@
             var rmBtn = e.target.closest('[data-repeater-remove]')
             if (rmBtn) { e.preventDefault(); var row = rmBtn.closest('.y-repeater__item, tr'); if (row) row.remove() }
         })
+        initRepeaterSort()
+    }
+
+    // Rows are moved in the DOM only: every column posts a value, so the posted order is the saved order
+    function initRepeaterSort() {
+        var dragging = null
+
+        function rowOf(el) {
+            var row = el && el.closest ? el.closest('[data-repeater-row]') : null
+            if (!row) return null
+            var root = row.closest('[data-repeater]')
+            return root && root.hasAttribute('data-repeater-sortable') ? row : null
+        }
+
+        // only the handle starts a drag, so text in the row's inputs can still be selected
+        function arm(e) {
+            var handle = e.target.closest ? e.target.closest('[data-repeater-handle]') : null
+            var row = handle ? rowOf(handle) : null
+            if (row) row.setAttribute('draggable', 'true')
+        }
+        function disarm() {
+            document.querySelectorAll('[data-repeater-row][draggable]').forEach(function (row) {
+                if (row != dragging) row.removeAttribute('draggable')
+            })
+        }
+        document.addEventListener('mousedown', arm)
+        document.addEventListener('touchstart', arm, { passive: true })
+        document.addEventListener('mouseup', disarm)
+        document.addEventListener('touchend', disarm)
+
+        document.addEventListener('dragstart', function (e) {
+            var row = e.target.closest ? e.target.closest('[data-repeater-row][draggable]') : null
+            if (!row || !rowOf(row)) return
+            dragging = row
+            row.classList.add('is-dragging')
+            e.dataTransfer.effectAllowed = 'move'
+            // Firefox starts a drag only with data set
+            try { e.dataTransfer.setData('text/plain', '') } catch (err) {}
+        })
+
+        document.addEventListener('dragover', function (e) {
+            if (!dragging) return
+            var over = e.target.closest ? e.target.closest('[data-repeater-row]') : null
+            // stay inside the same repeater, nested ones included
+            if (!over || over.parentNode != dragging.parentNode) return
+            e.preventDefault()
+            e.dataTransfer.dropEffect = 'move'
+            if (over == dragging) return
+            var rect = over.getBoundingClientRect()
+            var after = (e.clientY - rect.top) / rect.height > 0.5
+            dragging.parentNode.insertBefore(dragging, after ? over.nextSibling : over)
+        })
+
+        document.addEventListener('drop', function (e) {
+            if (dragging) e.preventDefault()
+        })
+
+        document.addEventListener('dragend', function () {
+            if (!dragging) return
+            dragging.classList.remove('is-dragging')
+            dragging.removeAttribute('draggable')
+            var handle = dragging.querySelector('[data-repeater-handle]')
+            dragging = null
+            if (handle) handle.focus({ preventScroll: true })
+        })
+
+        // keyboard alternative: the handle is a button, arrows move the row
+        document.addEventListener('keydown', function (e) {
+            if (e.key != 'ArrowUp' && e.key != 'ArrowDown') return
+            var handle = e.target.closest ? e.target.closest('[data-repeater-handle]') : null
+            var row = handle ? rowOf(handle) : null
+            if (!row) return
+            e.preventDefault()
+            var sibling = e.key == 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling
+            if (!sibling || !sibling.hasAttribute('data-repeater-row')) return
+            row.parentNode.insertBefore(row, e.key == 'ArrowUp' ? sibling : sibling.nextSibling)
+            handle.focus()
+        })
     }
 
     function initEditor(root) {

@@ -1419,6 +1419,56 @@ tr.is-dragging {
     border-top: 1px solid var(--y-border);
 }
 
+.y-repeater__item-foot-start {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.y-repeater__table .y-repeater__handle {
+    width: 36px;
+    padding-left: 4px;
+    padding-right: 0;
+    text-align: center;
+}
+
+.y-repeater__drag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 36px;
+    border-radius: 6px;
+    color: var(--y-muted);
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.y-repeater__item-foot .y-repeater__drag {
+    height: 28px;
+}
+
+.y-repeater__drag:hover,
+.y-repeater__drag:focus-visible {
+    color: var(--y-text);
+    background: var(--y-surface-2);
+    outline: none;
+}
+
+.y-repeater__drag:focus-visible {
+    box-shadow: 0 0 0 2px var(--y-accent-soft);
+}
+
+.y-repeater [data-repeater-row].is-dragging {
+    opacity: 0.5;
+    background: var(--y-accent-soft);
+}
+
+.y-repeater [data-repeater-row].is-dragging .y-repeater__drag {
+    cursor: grabbing;
+}
+
 /* Select */
 
 .y-field .y-select {
