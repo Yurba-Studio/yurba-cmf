@@ -1,11 +1,13 @@
 # YurbaCMF Documentation
 
 How to install YurbaCMF, describe your models in it, and set up the panel. New to it? Start with
-[What is YurbaCMF?](01-start.md), then [Installation](02-installation.md); the rest can be read in any order.
+[Getting started](01-start.md), then [Installation](02-installation.md); the rest can be read in any order.
+
+What YurbaCMF is and what it is for: see the [README](../README.md).
 
 ## Getting started
 
-- [What is YurbaCMF?](01-start.md): what the panel does for you and what a first resource looks like
+- [Getting started](01-start.md): a first example, the main API and where to go next
 - [Installation](02-installation.md): installing the package, who may enter the panel, the first login
 
 ## Resources

@@ -1,26 +1,6 @@
-# What is YurbaCMF?
+# Getting started
 
-YurbaCMF is a Laravel package that gives a site an admin panel at `/admin`. You don't write controllers, views or
-validation for it: a resource class names an Eloquent model and lists its fields, and the panel builds the screens.
-Next to the CRUD screens it brings the things most content sites need: a media library, revisions, scheduled publishing,
-SEO fields, a sitemap, redirects, settings and per-language content.
-
-## Why YurbaCMF?
-
-It is for sites where the content lives in your own Eloquent models and the panel should stay out of the way: no front-end
-toolchain to keep alive, no separate app to deploy, no models to rewrite.
-
-| | Written by hand | YurbaCMF |
-| --- | --- | --- |
-| List, form, detail page | a controller and views per model | a resource class with fields |
-| Validation | form requests | `->rules()` on each field |
-| Front-end | your own build | none: Blade and vanilla CSS, assets ship built |
-| Permissions | gates in every controller | your model policies, asked on every action |
-| Media, revisions, SEO, sitemap | each one to build | built in, turned on per resource |
-| Updates | composer by hand | composer, or a button in the panel |
-
-YurbaCMF doesn't own your data: models stay ordinary Eloquent models, and the panel's own tables (media, revisions,
-SEO, redirects, translations) sit next to yours.
+The first steps with YurbaCMF. What it is and what it is for: see the [README](../README.md).
 
 ## A first look
 
@@ -51,10 +31,21 @@ class PostResource extends Resource
 Listed under `resources` in `config/yurba.php`, this gives "Posts" in the sidebar: a list you can search by title and
 sort by it, a form that validates the title, makes the slug unique and cleans the HTML of the body, and a detail page.
 
-![The YurbaCMF admin panel](images/panel.png)
-
 Each further feature is a line in the same class: `hasRevisions()` for history, `publishing()` for scheduled posts,
 `SeoField::make()` for meta tags, `filters()` for a filter bar.
+
+## Main commands
+
+| Command | What it does |
+| --- | --- |
+| `yurba:install` | Publish the config and assets, create `app/Admin` |
+| `yurba:resource Post --from-schema --register` | Generate a resource from a table and register it |
+| `yurba:field ColorPicker` | Generate a custom field and its view |
+| `yurba:settings General --register` | Generate a settings page |
+| `yurba:media-optimize` | Optimise library images uploaded before |
+| `yurba:update` | Update YurbaCMF (`--check` for versions only) |
+
+All commands: [Commands](13-commands.md).
 
 ## Next steps
 
